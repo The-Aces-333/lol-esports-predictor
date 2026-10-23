@@ -1,0 +1,113 @@
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .ratings import EloParams
+
+PACKAGE_DIR = Path(__file__).resolve().parent
+REPO_DIR = PACKAGE_DIR.parent
+
+# The 16 Swiss Stage teams of Worlds 2026: Oracle's Elixir team id -> (short name, region).
+TEAMS = {
+    "oe:team:50f58982d91a36557ec8aec52ab014f": ("GEN", "LCK"),
+    "oe:team:3a1d18f46bcb3716ebcfcf4ef068934": ("HLE", "LCK"),
+    "oe:team:ce499dea30cfce118f4fe85da0227e8": ("T1", "LCK"),
+    "oe:team:ef69efa6acebe94107f0cf1ba716806": ("DK", "LCK"),
+    "oe:team:d356a144644879dabb5f34cd99c886d": ("BLG", "LPL"),
+    "oe:team:ed28f87f0cfdba0a2a8f183cebae73a": ("AL", "LPL"),
+    "oe:team:fcec508e780bbd1ad493852640f5b36": ("TES", "LPL"),
+    "oe:team:53a258f289c26d94431c0496a54e151": ("IG", "LPL"),
+    "oe:team:7d6673d3a9d00363c6bebc1a630da6e": ("G2", "LEC"),
+    "oe:team:4acc40654379b4da680be1bd3129dfa": ("MKOI", "LEC"),
+    "oe:team:f3aa9bbd924ce3af42ac53f8326bc7c": ("KC", "LEC"),
+    "oe:team:8eb884e168f28402ce685bedebb5250": ("TL", "LCS"),
+    "oe:team:da1143bf9a245b78a8dc86417de85b3": ("LYON", "LCS"),
+    "oe:team:0916b3c324c8577b0c6344f3e067f62": ("CFO", "LCP"),
+    "oe:team:740de582f50775c516c77ed7b923fd5": ("TSW", "LCP"),
+    "oe:team:ea65e6cc48a9be50fc5334369a5fca5": ("LOS", "CBLOL"),
+}
+
+# Swiss Round 1 pairings, drawn after the Play-In Stage (short names).
+ROUND1 = [
+    ("GEN", "IG"),
+    ("TL", "CFO"),
+    ("AL", "KC"),
+    ("G2", "DK"),
+    ("HLE", "TES"),
+    ("LOS", "T1"),
+    ("TSW", "LYON"),
+    ("BLG", "MKOI"),
+]
+
+# Events where teams from different leagues meet. Ignored when working out a team's home league.
+INTERNATIONAL_EVENTS = {"WLDs", "MSI", "FST", "EWC", "IEM", "WLRQ", "Riot", "DCup", "IWCI", "MSC", "ASCI", "ASI"}
+
+# Leagues that are the same region under another name. PCS only until LCP replaced it in 2025.
+REGION_ALIASES = {
+    "NA LCS": "LCS", "LTA N": "LCS",
+    "EU LCS": "LEC",
+    "LTA S": "CBLOL",
+    "LMS": "LCP",
+}
+PCS_TO_LCP_UNTIL = 2024
+
+# First-division leagues, past and present. Their domestic games are the second half of the tuning target.
+TOP_LEAGUES = {"LCK", "LPL", "LEC", "EU LCS", "LCS", "NA LCS", "LTA N", "LTA S", "CBLOL", "LCP", "PCS", "LMS"}
+
+# Each step of the model's development, for the evaluation table. Every setting was picked by
+# grid search on the validation period; the last row is the forecast model in `Config`.
+MODEL_STEPS = [
+    ("Team Elo, no region offsets", EloParams(k_team=24, k_region=0, revert=0.25, blue_adv=20), False, 0.0),
+    ("Team Elo + region offsets", EloParams(k_team=16, k_region=32, revert=0.5, blue_adv=20), False, 0.0),
+    ("+ margin of victory", EloParams(k_team=24, k_region=48, revert=0.5, blue_adv=20,
+                                      mov_weight=0.5, mov_scale=1000), False, 0.0),
+    ("+ player ratings", EloParams(k_team=24, k_region=48, revert=0.0, blue_adv=20,
+                                   mov_weight=0.5, mov_scale=1000), True, 0.0),
+    ("+ individual credit (lane gold)", EloParams(k_team=24, k_region=48, revert=0.0, blue_adv=20,
+                                                  mov_weight=0.5, mov_scale=1000, k_ind=4), True, 0.0),
+]
+
+
+@dataclass
+class Config:
+    data_dir: Path = PACKAGE_DIR / "data"
+    # Bump the suffix when the cached columns change.
+    cache_path: Path = PACKAGE_DIR / "data" / "games_v5.pkl"
+    # Swiss results typed by hand (see results.py); merged with what the match data already has.
+    results_path: Path = REPO_DIR / "swiss_results.csv"
+    output_dir: Path = REPO_DIR / "output"
+
+    # Forecast uses every game played before the first Swiss match.
+    tournament_start: str = "2026-10-23"
+    # Temporal split on inter-region games: valid_from <= valid < test_from <= test < tournament_start.
+    # Validation is long on purpose: shorter windows (2021-23) pick region K values that swing
+    # league offsets by 200+ points per event and do worse afterwards.
+    valid_from: str = "2018-01-01"
+    test_from: str = "2024-01-01"
+
+    # Forecast model: player Elo with margin of victory and individual credit. Settings chosen by
+    # grid search on the validation period (`--tune` reruns it, ~2 min).
+    # Recency was tested and left off: a half-life decay (365-1095 days), extra weight on playoff
+    # games and a fast recent-form Elo all predicted validation games worse, not better.
+    # half_life is still available here for anyone who wants the ratings to forget faster.
+    params: EloParams = field(default_factory=lambda: EloParams(
+        k_team=24, k_region=48, revert=0.0, blue_adv=20, mov_weight=0.5, mov_scale=1000,
+        k_ind=4, half_life=0.0, k_playoffs=1.0))
+    players: bool = True
+    # Typical drift of a region offset between international events, 2016-2023 (`--tune`).
+    region_sigma: float = 63.9
+    # Earlier searches over revert (0-0.5), mov_weight (0-0.75) and mov_scale (1000-5000) settled
+    # on the values fixed here; this grid covers the settings still worth moving.
+    tune_grid: dict = field(default_factory=lambda: {
+        "k_team": [24, 32],
+        "k_region": [32, 48],
+        "revert": [0.0],
+        "blue_adv": [20],
+        "mov_weight": [0.5],
+        "mov_scale": [1000],
+        "k_ind": [0, 2, 4, 6],
+        "half_life": [0.0, 1095.0, 365.0],
+        "k_playoffs": [1.0, 1.5],
+    })
+
+    n_simulations: int = 1_000_000
+    seed: int = 42

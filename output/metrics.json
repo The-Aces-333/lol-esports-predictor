@@ -1,0 +1,147 @@
+{
+  "params": {
+    "k_team": 24,
+    "k_region": 48,
+    "revert": 0.0,
+    "blue_adv": 20,
+    "mov_weight": 0.5,
+    "mov_scale": 1000,
+    "k_ind": 4,
+    "half_life": 0.0,
+    "k_playoffs": 1.0,
+    "players": true,
+    "calibration": 1.0701839761924592,
+    "meta_coef": 234.8022590725239,
+    "region_sigma": 63.9,
+    "as_of": "2026-10-23 00:00:00",
+    "swiss_series_played": 0
+  },
+  "metrics": {
+    "Coin flip": {
+      "test international": {
+        "log_loss": 0.6931471805599453,
+        "brier": 0.25,
+        "accuracy": 0.44660194174757284,
+        "n": 618
+      },
+      "test domestic": {
+        "log_loss": 0.6931471805599451,
+        "brier": 0.25,
+        "accuracy": 0.4653793103448276,
+        "n": 7250
+      }
+    },
+    "Blue-side rate": {
+      "test international": {
+        "log_loss": 0.6875198111720395,
+        "brier": 0.24719134513780416,
+        "accuracy": 0.5533980582524272,
+        "n": 618
+      },
+      "test domestic": {
+        "log_loss": 0.6910500814114512,
+        "brier": 0.24895129929032173,
+        "accuracy": 0.5346206896551724,
+        "n": 7250
+      }
+    },
+    "Team Elo, no region offsets": {
+      "test international": {
+        "log_loss": 0.679494636699916,
+        "brier": 0.24336955992445322,
+        "accuracy": 0.5598705501618123,
+        "n": 618
+      },
+      "test domestic": {
+        "log_loss": 0.6276906237916472,
+        "brier": 0.21890321068424753,
+        "accuracy": 0.652551724137931,
+        "n": 7250
+      }
+    },
+    "Team Elo + region offsets": {
+      "test international": {
+        "log_loss": 0.6418806864826135,
+        "brier": 0.22495157378255362,
+        "accuracy": 0.6440129449838188,
+        "n": 618
+      },
+      "test domestic": {
+        "log_loss": 0.6278906343531672,
+        "brier": 0.21898448772313056,
+        "accuracy": 0.6529655172413793,
+        "n": 7250
+      }
+    },
+    "+ margin of victory": {
+      "test international": {
+        "log_loss": 0.6386704837560901,
+        "brier": 0.22340646708349787,
+        "accuracy": 0.6456310679611651,
+        "n": 618
+      },
+      "test domestic": {
+        "log_loss": 0.6277992813931763,
+        "brier": 0.2189442341627958,
+        "accuracy": 0.648,
+        "n": 7250
+      }
+    },
+    "+ player ratings": {
+      "test international": {
+        "log_loss": 0.633786325312412,
+        "brier": 0.22138800457468003,
+        "accuracy": 0.6440129449838188,
+        "n": 618
+      },
+      "test domestic": {
+        "log_loss": 0.625010896685071,
+        "brier": 0.2178659278104138,
+        "accuracy": 0.6493793103448275,
+        "n": 7250
+      }
+    },
+    "+ individual credit (lane gold)": {
+      "test international": {
+        "log_loss": 0.631746099504449,
+        "brier": 0.22059718981133175,
+        "accuracy": 0.6456310679611651,
+        "n": 618
+      },
+      "test domestic": {
+        "log_loss": 0.6269688692229346,
+        "brier": 0.21872770519637377,
+        "accuracy": 0.647448275862069,
+        "n": 7250
+      }
+    },
+    "+ meta fit (champion pools)": {
+      "test international": {
+        "log_loss": 0.6309676760751659,
+        "brier": 0.22030992925658155,
+        "accuracy": 0.6537216828478964,
+        "n": 618
+      },
+      "test domestic": {
+        "log_loss": 0.6272158080491871,
+        "brier": 0.21885326516955692,
+        "accuracy": 0.6486896551724138,
+        "n": 7250
+      }
+    },
+    "+ region uncertainty (forecast model)": {
+      "test international": {
+        "log_loss": 0.6294997125857711,
+        "brier": 0.21984455649138443,
+        "accuracy": 0.6537216828478964,
+        "n": 618
+      },
+      "test domestic": {
+        "log_loss": 0.6272158080491871,
+        "brier": 0.21885326516955692,
+        "accuracy": 0.6486896551724138,
+        "n": 7250
+      }
+    }
+  }
+}

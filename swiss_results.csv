@@ -1,0 +1,5 @@
+# Swiss Stage series, in the order they were played. Short names as in config.py:
+# GEN HLE T1 DK BLG AL TES IG G2 MKOI KC TL LYON CFO TSW LOS
+# Leave winner empty for a pairing that has been drawn but not played yet.
+# Results already in Oracle's Elixir data are picked up on their own; a row here overrides them.
+team_a,team_b,winner

@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+lol_predictor/data/*.csv
+lol_predictor/data/*.pkl
+*.zip
+assets/logos/
+# Embeds the team logos (trademarks); regenerated on every run.
+output/index.html
