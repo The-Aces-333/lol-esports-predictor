@@ -19,7 +19,8 @@ RECORDS = ["3-0", "3-1", "3-2", "2-3", "1-3", "0-3"]
 
 
 def build_payload(probs: pd.DataFrame, ratings: pd.DataFrame, players: pd.DataFrame | None,
-                  standings: pd.DataFrame, matches: list[dict], region_offsets: dict[str, float],
+                  standings: pd.DataFrame, matches: list[dict], bracket: list[dict],
+                  region_offsets: dict[str, float],
                   region_sigma: float, metrics: dict, meta: dict) -> dict:
     uris = logos.data_uris()
     teams = []
@@ -44,6 +45,7 @@ def build_payload(probs: pd.DataFrame, ratings: pd.DataFrame, players: pd.DataFr
         "meta": meta,
         "teams": teams,
         "matches": matches,
+        "bracket": bracket,
         "regions": [{"name": r, "offset": round(region_offsets.get(r, 0.0), 1)} for r in regions],
         "region_sigma": round(region_sigma, 1),
         "metrics": [{"model": m, "intl": v["test international"]["log_loss"],

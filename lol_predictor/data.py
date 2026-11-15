@@ -1,4 +1,5 @@
 from collections import Counter
+from pathlib import Path
 
 import pandas as pd
 
@@ -10,6 +11,10 @@ BANS = ["ban1", "ban2", "ban3", "ban4", "ban5"]
 POSITIONS = ["top", "jng", "mid", "bot", "sup"]
 
 
+def _oracle_csv_files(cfg: Config) -> list[Path]:
+    return sorted(cfg.data_dir.glob("*_LoL_esports_match_data_from_OraclesElixir*.csv"))
+
+
 def region_of(league: str, year: int) -> str:
     if league == "PCS" and year <= PCS_TO_LCP_UNTIL:
         return "LCP"
@@ -18,7 +23,7 @@ def region_of(league: str, year: int) -> str:
 
 def _read_rows(cfg: Config) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Team rows and player rows of every CSV."""
-    files = sorted(cfg.data_dir.glob("*_LoL_esports_match_data_from_OraclesElixir.csv"))
+    files = _oracle_csv_files(cfg)
     if not files:
         raise FileNotFoundError(f"No Oracle's Elixir CSVs in {cfg.data_dir}")
     frames = [pd.read_csv(f, usecols=COLUMNS, low_memory=False, encoding_errors="replace") for f in files]
@@ -96,6 +101,26 @@ def _home_regions(games: pd.DataFrame) -> pd.DataFrame:
     games["red_region"] = [lookup(t, y, l) for t, y, l in zip(games["red"], games["year"], games["league"])]
     games["inter_region"] = games["blue_region"] != games["red_region"]
     return games
+
+
+def _player_appearances(games: pd.DataFrame) -> pd.DataFrame:
+    """One row per player per game: id, name and date, oldest first."""
+    frames = [pd.DataFrame({"pid": games[f"{side}_players"].str[i], "name": games[f"{side}_player_names"].str[i],
+                            "date": games["date"]})
+              for side in ("blue", "red") for i in range(len(POSITIONS))]
+    return pd.concat(frames).dropna().sort_values("date", kind="stable")
+
+
+def latest_player_ids(games: pd.DataFrame) -> dict[str, str]:
+    """Lower-case player name -> id of the most recent player with that name."""
+    rows = _player_appearances(games)
+    return dict(zip(rows["name"].str.lower(), rows["pid"]))
+
+
+def latest_player_names(games: pd.DataFrame) -> dict[str, str]:
+    """Player id -> the name they used in their most recent game."""
+    rows = _player_appearances(games)
+    return dict(zip(rows["pid"], rows["name"]))
 
 
 def load_games(cfg: Config, refresh: bool = False) -> pd.DataFrame:

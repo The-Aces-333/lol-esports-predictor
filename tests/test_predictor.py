@@ -4,9 +4,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from lol_predictor import results, simulate
+from lol_predictor import knockouts, results, simulate
 from lol_predictor.config import ROUND1, TEAMS, Config
+from lol_predictor.data import _oracle_csv_files
 from lol_predictor.results import Series
+from lol_predictor.knockouts import Match as KnockoutMatch
 from lol_predictor.model import series_prob
 from lol_predictor.ratings import EloParams, run_elo, win_prob
 
@@ -33,6 +35,16 @@ def test_config_is_consistent():
     assert len(TEAMS) == 16 and len(set(NAMES)) == 16
     flat = [t for pair in ROUND1 for t in pair]
     assert sorted(flat) == sorted(NAMES)
+
+
+def test_oracle_csv_discovery_includes_download_suffixes(tmp_path):
+    standard = tmp_path / "2025_LoL_esports_match_data_from_OraclesElixir.csv"
+    downloaded = tmp_path / "2026_LoL_esports_match_data_from_OraclesElixir (3).csv"
+    unrelated = tmp_path / "notes.csv"
+    for path in (standard, downloaded, unrelated):
+        path.touch()
+
+    assert _oracle_csv_files(Config(data_dir=tmp_path)) == [standard, downloaded]
 
 
 @pytest.mark.parametrize("players", [False, True])
@@ -129,6 +141,85 @@ def test_probabilities_add_up():
     assert out["champion"].sum() == pytest.approx(1)
     records = out[[c for c in out.columns if c.startswith("p_")]].sum(axis=1)
     np.testing.assert_allclose(records, 1)
+
+
+def test_fixed_knockout_bracket_respects_draw_and_results():
+    bracket = [
+        KnockoutMatch("QF1", "QF", "GEN", "LYON", "GEN"),
+        KnockoutMatch("QF2", "QF", "TES", "IG", "TES"),
+        KnockoutMatch("QF3", "QF", "KC", "T1", "KC"),
+        KnockoutMatch("QF4", "QF", "BLG", "DK", "BLG"),
+        KnockoutMatch("SF1", "SF", "QF1", "QF2", "GEN"),
+        KnockoutMatch("SF2", "SF", "QF3", "QF4", "BLG"),
+        KnockoutMatch("F1", "F", "SF1", "SF2", "GEN"),
+    ]
+    P = random_P()
+    semis, finalists, champion = simulate.simulate_knockout(
+        np.zeros(16, int), np.zeros(16, int), REGIONS, P, np.random.default_rng(1), bracket, NAMES)
+    assert {NAMES[i] for i in semis} == {"GEN", "TES", "KC", "BLG"}
+    assert {NAMES[i] for i in finalists} == {"GEN", "BLG"}
+    assert NAMES[champion] == "GEN"
+
+
+def test_playoff_csv_links_rounds_and_rejects_invalid_winners(tmp_path):
+    rows = [
+        "round,match,team_a,team_b,winner",
+        "QF,QF1,GEN,LYON,GEN",
+        "QF,QF2,TES,IG,TES",
+        "QF,QF3,KC,T1,KC",
+        "QF,QF4,BLG,DK,BLG",
+        "SF,SF1,QF1,QF2,GEN",
+        "SF,SF2,QF3,QF4,BLG",
+        "F,F1,SF1,SF2,GEN",
+    ]
+    path = tmp_path / "playoff_results.csv"
+    path.write_text("\n".join(rows), encoding="utf-8")
+    qualified = {"GEN", "LYON", "TES", "IG", "KC", "T1", "BLG", "DK"}
+    bracket = knockouts.load(path, NAMES, qualified)
+    matches = knockouts.report_matches(bracket, NAMES, random_P())
+    assert [(m["a"], m["b"]) for m in matches[-3:]] == [
+        ("GEN", "TES"), ("KC", "BLG"), ("GEN", "BLG")]
+    assert all(0 <= m["p"] <= 1 for m in matches if m["p"] is not None)
+
+    rows[-1] = "F,F1,SF1,SF2,IG"
+    path.write_text("\n".join(rows), encoding="utf-8")
+    with pytest.raises(ValueError, match="did not reach F1"):
+        knockouts.load(path, NAMES, qualified)
+
+
+def test_playoff_results_are_loaded_from_oracle_games(tmp_path):
+    rows = [
+        "round,match,team_a,team_b,winner",
+        "QF,QF1,GEN,LYON,",
+        "QF,QF2,TES,IG,",
+        "QF,QF3,KC,T1,",
+        "QF,QF4,BLG,DK,",
+        "SF,SF1,QF1,QF2,",
+        "SF,SF2,QF3,QF4,",
+        "F,F1,SF1,SF2,",
+    ]
+    path = tmp_path / "playoff_results.csv"
+    path.write_text("\n".join(rows), encoding="utf-8")
+    qualified = {"GEN", "LYON", "TES", "IG", "KC", "T1", "BLG", "DK"}
+    expected_winners = [
+        ("GEN", "LYON", "GEN"), ("TES", "IG", "IG"), ("KC", "T1", "T1"),
+        ("BLG", "DK", "DK"), ("GEN", "IG", "GEN"), ("T1", "DK", "DK"),
+        ("GEN", "DK", "GEN"),
+    ]
+    games = []
+    date = pd.Timestamp("2026-11-01")
+    game_number = 0
+    for team_a, team_b, winner in expected_winners:
+        loser = team_b if winner == team_a else team_a
+        for game_winner in (winner, loser, winner, winner):
+            games.append({
+                "gameid": f"knockout-{game_number}", "date": date + pd.Timedelta(minutes=game_number),
+                "league": "WLDs", "blue": ID[game_winner], "red": ID[loser if game_winner == winner else winner],
+                "blue_win": int(game_winner == winner),
+            })
+            game_number += 1
+    bracket = knockouts.load(path, NAMES, qualified, pd.DataFrame(games), pd.Timestamp("2026-10-31"))
+    assert [match.winner for match in bracket] == ["GEN", "IG", "T1", "DK", "GEN", "DK", "GEN"]
 
 
 # --- Swiss results already played -------------------------------------------------------

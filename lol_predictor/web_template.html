@@ -122,6 +122,17 @@ table.path { width: 100%; border-collapse: collapse; min-width: 620px; }
 .stack { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: var(--sunken); }
 .stack span { height: 100%; }
 .recrow .adv { text-align: right; font-family: var(--font-data); font-weight: 700; font-variant-numeric: tabular-nums; }
+.bracket { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.bracket-round { display: grid; align-content: start; gap: 10px; }
+.bracket-round h3 { font-family: var(--font-data); font-size: 16px; letter-spacing: 0.06em; text-transform: uppercase; }
+.bracket-match { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; }
+.bracket-match > small { display: block; color: var(--muted); font-family: var(--font-data); margin-bottom: 5px; }
+.bracket-team { display: flex; align-items: center; gap: 8px; min-height: 34px; border-top: 1px solid var(--line); }
+.bracket-team:first-of-type { border-top: 0; }
+.bracket-team .logo { width: 26px; height: 26px; border-radius: 6px; }
+.bracket-team b { flex: 1; font-family: var(--font-data); }
+.bracket-team .prob { color: var(--muted); font-family: var(--font-data); }
+.bracket-team.won b { color: var(--hex); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-family: var(--font-data); font-size: 13px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
@@ -165,6 +176,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
   .teamcell .full { display: none; }
   .teamcell .short { display: inline; }
   .swiss, .model { grid-template-columns: minmax(0, 1fr); }
+  .bracket { grid-template-columns: minmax(0, 1fr); }
   .podium { gap: 8px; }
   .step { padding: 12px 8px; }
   .step .pct { font-size: 30px; }
@@ -215,6 +227,14 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
         <div id="records" style="display:grid;gap:7px"></div>
       </div>
     </div>
+  </section>
+
+  <section id="playoffs">
+    <div class="section-head">
+      <h2>Eliminatorias</h2>
+      <p class="lede">Cuartos, semifinales y final al mejor de cinco. Los cruces y resultados se actualizan en playoff_results.csv.</p>
+    </div>
+    <div class="bracket" id="bracket"></div>
   </section>
 
   <section id="regiones">
@@ -337,6 +357,20 @@ document.getElementById("matches").innerHTML = `<h3>${played ? "Próximos cruces
     <div class="side">${logo(b)}<b>${b.id}</b></div>
   </div>`;
 }).join("") : `<p class="note">Aún no hay cruces sorteados para la siguiente ronda. Se pueden añadir en swiss_results.csv.</p>`);
+
+// Knockout bracket
+const playoffRounds = [["QF", "Cuartos de final"], ["SF", "Semifinales"], ["F", "Final"]];
+document.getElementById("bracket").innerHTML = DATA.bracket.length ? playoffRounds.map(([round, label]) => {
+  const matches = DATA.bracket.filter(x => x.round === round);
+  return `<div class="bracket-round"><h3>${label}</h3>${matches.map(x => {
+    const side = (id, prob) => {
+      const team = byId[id];
+      const shown = team ? `${logo(team)}<b>${esc(team.id)}</b>` : `<b>${esc(id)}</b>`;
+      return `<div class="bracket-team ${x.winner === id ? "won" : ""}">${shown}<span class="prob">${prob === null ? "" : pct(id === x.a ? prob : 1 - prob)}</span></div>`;
+    };
+    return `<article class="bracket-match"><small>${esc(x.id)}${x.winner ? ` · gana ${esc(x.winner)}` : ""}</small>${side(x.a, x.p)}${side(x.b, x.p)}</article>`;
+  }).join("")}</div>`;
+}).join("") : `<p class="note">Añade los cruces en playoff_results.csv para mostrar el cuadro.</p>`;
 
 // Swiss: record distribution
 const REC = [

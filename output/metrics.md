@@ -14,7 +14,7 @@
 | + player ratings | test domestic | 0.6250 | 0.2179 | 64.9% | 7250 |
 | + individual credit (lane gold) | test international | 0.6317 | 0.2206 | 64.6% | 618 |
 | + individual credit (lane gold) | test domestic | 0.6270 | 0.2187 | 64.7% | 7250 |
-| + meta fit (champion pools) | test international | 0.6310 | 0.2203 | 65.4% | 618 |
-| + meta fit (champion pools) | test domestic | 0.6272 | 0.2189 | 64.9% | 7250 |
-| + region uncertainty (forecast model) | test international | 0.6295 | 0.2198 | 65.4% | 618 |
-| + region uncertainty (forecast model) | test domestic | 0.6272 | 0.2189 | 64.9% | 7250 |
+| + meta fit (champion pools) | test international | 0.6334 | 0.2213 | 63.9% | 618 |
+| + meta fit (champion pools) | test domestic | 0.6270 | 0.2186 | 65.0% | 7250 |
+| + region uncertainty (forecast model) | test international | 0.6316 | 0.2208 | 63.9% | 618 |
+| + region uncertainty (forecast model) | test domestic | 0.6270 | 0.2186 | 65.0% | 7250 |

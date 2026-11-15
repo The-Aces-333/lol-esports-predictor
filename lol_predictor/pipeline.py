@@ -4,7 +4,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from . import logos, report, results, simulate, web
+from . import knockouts, logos, report, results, simulate, web
 from .config import MODEL_STEPS, ROUND1, TEAMS, Config
 from .data import load_games
 from .evaluate import scores
@@ -84,11 +84,15 @@ def main(argv=None) -> None:
     # The hand-written file has no dates, so it is ignored for a past --as-of.
     if args.as_of:
         state = results.swiss_state(results.from_games(games, cfg, as_of), names)
+        swiss_completed_at = None
     else:
-        state = results.load(games, cfg, as_of, names)
+        state, swiss_completed_at = results.load_with_completion(games, cfg, as_of, names)
     standings = state.standings()
+    bracket = [] if args.as_of else knockouts.load(
+        cfg.playoff_path, names, set(standings.index[standings["status"] == "advanced"]),
+        games, swiss_completed_at)
     probs = simulate.run(regions, D, state, cfg.n_simulations, cfg.seed,
-                         region_sigma=model.calibration * model.region_sigma)
+                         region_sigma=model.calibration * model.region_sigma, bracket=bracket)
 
     ratings = pd.DataFrame({
         "region": regions,
@@ -123,9 +127,10 @@ def main(argv=None) -> None:
         matches = [{"a": a, "b": b, "bo": 1, "p": float(P[idx[a], idx[b]])} for a, b in ROUND1]
     for mt in matches:
         mt["p"] = float(series_prob(mt["p"], mt["bo"]))
+    bracket_matches = knockouts.report_matches(bracket, names, P) if bracket else []
     logos.download_missing()
     payload = web.build_payload(
-        probs, ratings, players, standings, matches,
+        probs, ratings, players, standings, matches, bracket_matches,
         {r: model.state.region.get(r, 0.0) for r in set(regions)}, model.region_sigma, metrics,
         {"as_of": str(as_of.date()), "data_until": str(games["date"].max().date()), "played": played,
          "sims": cfg.n_simulations, "seed": cfg.seed, "generated": pd.Timestamp.now().isoformat()})

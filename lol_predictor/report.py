@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from .data import POSITIONS
+from .data import POSITIONS, latest_player_names
 
 STAGE_LABELS ={"advance": "Leave Swiss", "semifinal": "Semifinal", "final": "Final", "champion": "Champion"}
 
@@ -59,17 +59,13 @@ def metrics_table(metrics: dict) -> str:
 
 
 def player_table(state, games: pd.DataFrame, ids: list[str], names: list[str]) -> pd.DataFrame:
-    """Each team's last line-up with player names and ratings (relative to the region mean)."""
-    last_names = {}
-    for col_t, col_n in (("blue", "blue_player_names"), ("red", "red_player_names")):
-        last = games.groupby(col_t)[[col_n, "date"]].last()
-        for team, row in last.iterrows():
-            if team not in last_names or row["date"] > last_names[team][1]:
-                last_names[team] = (row[col_n], row["date"])
+    """Each team's line-up as the model uses it, with player names and ratings (relative to the
+    region mean)."""
+    name_of = latest_player_names(games)
     rows = []
     for tid, short in zip(ids, names):
-        for role, pid, pname in zip(POSITIONS, state.lineup.get(tid, ()), last_names.get(tid, ((),))[0]):
-            rows.append({"team": short, "role": role, "player": pname, "player_id": pid,
+        for role, pid in zip(POSITIONS, state.lineup.get(tid, ())):
+            rows.append({"team": short, "role": role, "player": name_of.get(pid, pid), "player_id": pid,
                          "rating": state.rating.get(pid, np.nan)})
     return pd.DataFrame(rows)
 

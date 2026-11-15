@@ -36,6 +36,13 @@ Swiss results come from two sources:
 
 Every result is checked before it is used: both teams must have the same record, there can be no rematch, and Round 1 must follow the draw. An illegal result stops the run with a message.
 
+The fixed knockout bracket is in `playoff_results.csv`; Oracle's Elixir results are detected
+automatically once the Swiss Stage is complete, just like Swiss results. The CSV links each
+semifinal to its two quarterfinals and the final to its two semifinals. Its `winner` column is
+optional and overrides Oracle's data if needed; otherwise, an unfinished series is predicted.
+The report shows all three rounds, matchup probabilities when both teams are known, and actual
+winners as data arrives.
+
 To reproduce the pre-tournament forecast, ignoring later games and the hand-written file:
 
 ```bash
@@ -82,21 +89,43 @@ The model is reasonably calibrated on international test games. The heaviest und
 
 ## Backtest on past Worlds
 
-`python -m lol_predictor.backtest` freezes the model the day before each Worlds from 2019 to 2025 and scores every game and series of that Worlds: 785 games and 493 series. Calibration and the meta-fit weight are refitted each time with earlier games only. The Elo settings come from `config.py`, so 2019–2023 are not fully out of sample; 2024 and 2025 are.
+`python -m lol_predictor.backtest` freezes the model the day before each Worlds from 2019 to 2026 and scores every game and series of that Worlds: 883 games and 539 series. Calibration and the meta-fit weight are refitted each time with earlier games only. The Elo settings come from `config.py`, so 2019–2023 are not fully out of sample; 2024 to 2026 are.
 
-- Accuracy: **64.7% of games and 68.4% of series**, predicting a whole tournament from the day before it starts.
-- Log loss: 0.631 per game and 0.595 per series.
+- Accuracy: **63.4% of games and 68.3% of series**, predicting a whole tournament from the day before it starts.
+- Log loss: 0.632 per game and 0.601 per series.
 - Recalibrating on only the last one or two years before each Worlds did worse than calibrating since 2018.
+
+| Worlds | Games | Accuracy | Log loss | Series | Accuracy | Log loss |
+|---|---|---|---|---|---|---|
+| 2019 | 120 | 70.0% | 0.590 | 87 | 71.3% | 0.544 |
+| 2020 | 114 | 69.3% | 0.618 | 83 | 66.3% | 0.620 |
+| 2021 | 121 | 62.0% | 0.668 | 87 | 66.7% | 0.629 |
+| 2022 | 127 | 69.3% | 0.584 | 92 | 72.8% | 0.557 |
+| 2023 | 113 | 54.9% | 0.702 | 53 | 60.4% | 0.707 |
+| 2024 | 106 | 53.8% | 0.653 | 50 | 62.0% | 0.584 |
+| 2025 | 84 | 69.0% | 0.599 | 41 | 80.5% | 0.526 |
+| 2026 | 98 | 58.2% | 0.639 | 46 | 65.2% | 0.671 |
 
 **Do underdogs win more than the model says?** A little. Grouping every prediction from the underdog's side:
 
 | Underdog's predicted chance | Games | Predicted | Won | Series | Predicted | Won |
 |---|---|---|---|---|---|---|
-| 0–20% | 124 | 14.2% | 15.3% | 111 | 12.0% | 12.6% |
-| 20–35% | 306 | 28.4% | 34.0% | 187 | 27.7% | 30.5% |
-| 35–50% | 355 | 42.5% | 43.4% | 195 | 41.9% | 43.6% |
+| 0–20% | 151 | 14.5% | 14.6% | 128 | 11.6% | 18.0% |
+| 20–35% | 339 | 28.4% | 35.1% | 200 | 27.6% | 30.0% |
+| 35–50% | 393 | 42.9% | 46.3% | 211 | 42.2% | 41.7% |
 
-The gap is not stable from year to year, though. The factor that would have been ideal for each Worlds swings from 0.41 (2023, many upsets) to 1.53 (2019, favourites even stronger than predicted). A single correction fitted on the other years and applied to each left-out Worlds made the scores slightly worse on average: 0.6312 to 0.6320 per game and 0.5974 to 0.5996 per series. It helped in 2021, 2023 and 2024 and hurt in 2019, 2020, 2022 and 2025. The forecast therefore keeps the uncorrected probabilities. The analysis is in `output/backtest_temper.csv`.
+The gap is not stable from year to year. The factor that would have been ideal for each Worlds swings from 0.44 (2023, many upsets) to 1.49 (2019, favourites even stronger than predicted). A single correction fitted on the other years and applied to each left-out Worlds helped in 2021, 2023, 2024 and 2026 and hurt in 2019, 2020, 2022 and 2025. With 2025 it made the average slightly worse; with 2026 added it makes it slightly better (0.6315 to 0.6305 per game, 0.6046 to 0.6021 per series). The forecast still uses uncorrected probabilities: the gain is small and flips with one more year. The analysis is in `output/backtest_temper.csv`.
+
+## Worlds 2026: how the forecast did
+
+BLG won. Before the Swiss Stage the model gave them **20%**, third behind Gen.G (37%) and Hanwha Life (21%), about what bookmakers gave them.
+
+- **Round 1 (Bo1) against the bookmakers:** the same 5 of 8 right and the same log loss (0.706 model, 0.707 bookmakers, margin removed). Both missed MKOI over BLG, KC over AL and CFO over TL.
+- **Where the market was closer:** LYON. Starting 2-0, the model gave them 46% to leave the Swiss and another model 78%; they reached the quarterfinals. T1 too: the market rated them far above the model (about 20% against 7% for the title) and they reached the semifinals.
+- **Where the model was closer:** Anyone's Legend. The market gave them about 10% for the title, the model 1.4%; they went 0-3.
+- **As a whole tournament,** 2026 was a below-average year for the model: 58% of games and 65% of series, with more upsets than usual (ideal factor 0.70).
+
+Things changed during the tournament, all in `config.py`: player ratings now shrink 25% a year towards their league mean (`revert`), after TheShy, Rookie and 369 were rated on their old peaks; and `LINEUP_OVERRIDES` handled 369 subbing for ZUIAN.
 
 ## Run it
 
@@ -109,7 +138,7 @@ python -m venv .venv
 
 Team logos are downloaded from Leaguepedia on the first run into `assets/logos/`. They are the teams' trademarks and are kept out of git; without them the report shows team initials. For the same reason `output/index.html`, which embeds them, is not committed: run the predictor to generate it.
 
-The data is not in the repository. Download the yearly CSVs from [Oracle's Elixir](https://oracleselixir.com/tools/downloads) into `lol_predictor/data/`. The first run builds a cache (`games_v3.pkl`), which is rebuilt automatically when a CSV is newer than the cache.
+The data is not in the repository. Download the yearly CSVs from [Oracle's Elixir](https://oracleselixir.com/tools/downloads) into `lol_predictor/data/`. Download suffixes such as `(3)` in a filename are supported. The first run builds a cache, which is rebuilt automatically when a CSV is newer than the cache.
 
 Outputs go to `output/`:
 
@@ -121,6 +150,7 @@ Outputs go to `output/`:
 | `ratings.csv` | line-up rating, region offset, total strength and meta fit |
 | `players.csv` | each team's last line-up with player ratings |
 | `round1.csv` | Round 1 win probabilities |
+| `playoff_results.csv` | quarterfinal draw and manually entered knockout results |
 | `metrics.md` / `metrics.json` | evaluation table and chosen parameters |
 | `progression_heatmap.png` / `calibration.png` | charts |
 
@@ -131,6 +161,7 @@ lol_predictor/
   config.py     Swiss teams and Round 1 draw, region aliases, split dates, model settings
   data.py       Oracle's Elixir CSVs to one row per game (line-ups, gold at 15), home regions
   results.py    Swiss series played so far (data + swiss_results.csv), checks, standings
+  knockouts.py  fixed knockout bracket and playoff_results.csv validation
   ratings.py    team or player Elo with region offsets and margin of victory
   meta.py       meta fit of each line-up's champion pools, game by game
   backtest.py   past Worlds scored with the model frozen the day before each one
@@ -143,6 +174,7 @@ lol_predictor/
   pipeline.py   end-to-end run
 tests/          leakage, region offsets, player Elo, margin of victory, series maths, Swiss
 swiss_results.csv  hand-entered Swiss results and draws
+playoff_results.csv  hand-entered quarterfinals and knockout results
 ```
 
 ## Limitations

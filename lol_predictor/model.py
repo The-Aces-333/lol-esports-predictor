@@ -8,7 +8,8 @@ from scipy.optimize import minimize_scalar
 from sklearn.linear_model import LogisticRegression
 
 from . import meta
-from .config import INTERNATIONAL_EVENTS, TOP_LEAGUES, Config
+from .config import INTERNATIONAL_EVENTS, LINEUP_OVERRIDES, TEAMS, TOP_LEAGUES, Config
+from .data import POSITIONS, latest_player_ids
 from .evaluate import log_loss
 from .ratings import EloParams, EloRun, EloState, run_elo, win_prob
 
@@ -127,9 +128,29 @@ def fit(games: pd.DataFrame, cfg: Config, params: EloParams, as_of: pd.Timestamp
     scale, meta_coef = fit_with_meta(run.diff[valid], meta_gap[valid], y[valid])
     history = games[games["date"] < as_of]
     _, state = run_elo(history, params, players=players)
+    if players:
+        apply_lineup_overrides(state, history, LINEUP_OVERRIDES)
     _, tracker = meta.walk(history)
     team_meta = meta.current_fit(tracker, as_of, state.lineup) if players else {}
     return FittedModel(params, players, scale, meta_coef, region_sigma, state, team_meta), run, meta_gap
+
+
+def apply_lineup_overrides(state: EloState, games: pd.DataFrame, overrides: dict) -> None:
+    """Swap players into teams' last line-ups by name (see LINEUP_OVERRIDES in config.py)."""
+    ids_by_name = latest_player_ids(games)
+    team_ids = {short: tid for tid, (short, _) in TEAMS.items()}
+    for short, changes in overrides.items():
+        lineup = list(state.lineup[team_ids[short]])
+        for role, change in changes.items():
+            name, vs_replaced = change if isinstance(change, tuple) else (change, None)
+            if name.lower() not in ids_by_name:
+                raise ValueError(f"LINEUP_OVERRIDES: no player called {name!r} in the data")
+            slot = POSITIONS.index(role)
+            replaced, newcomer = lineup[slot], ids_by_name[name.lower()]
+            if vs_replaced is not None:
+                state.rating[newcomer] = state.rating.get(replaced, 0.0) + vs_replaced
+            lineup[slot] = newcomer
+        state.lineup[team_ids[short]] = tuple(lineup)
 
 
 def game_probs(model: FittedModel, run: EloRun, meta_gap: np.ndarray, inter_region: np.ndarray) -> np.ndarray:

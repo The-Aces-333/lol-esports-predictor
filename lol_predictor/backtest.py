@@ -22,7 +22,7 @@ from .evaluate import log_loss
 from .model import FittedModel, fit_with_meta, is_international, series_prob
 from .ratings import run_elo, win_prob
 
-YEARS = [2019, 2020, 2021, 2022, 2023, 2024, 2025]
+YEARS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
 
 
 @dataclass(frozen=True)

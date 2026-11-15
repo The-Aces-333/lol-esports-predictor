@@ -45,15 +45,17 @@ def best_of(wins: int, losses: int) -> int:
     return 3 if wins == 2 or losses == 2 else 1
 
 
-def from_games(games: pd.DataFrame, cfg: Config, as_of: pd.Timestamp) -> list[Series]:
-    """Finished Swiss series found in the match data, in the order they were played."""
+def from_games_with_completion(games: pd.DataFrame, cfg: Config, as_of: pd.Timestamp
+                               ) -> tuple[list[Series], pd.Timestamp | None]:
+    """Finished Swiss series and when the Swiss Stage finished, from match data."""
     short = {tid: name for tid, (name, _) in TEAMS.items()}
     swiss = games[(games["league"] == "WLDs") & (games["date"] >= cfg.tournament_start) & (games["date"] < as_of)
                   & games["blue"].isin(short) & games["red"].isin(short)]
     record = {name: [0, 0] for name in short.values()}
     open_series: dict[frozenset, dict[str, int]] = {}  # game wins so far in unfinished series
     out = []
-    for blue, red, blue_win in zip(swiss["blue"], swiss["red"], swiss["blue_win"]):
+    completed_at = None
+    for blue, red, blue_win, date in zip(swiss["blue"], swiss["red"], swiss["blue_win"], swiss["date"]):
         a, b = short[blue], short[red]
         if any(record[t][0] == 3 or record[t][1] == 3 for t in (a, b)):
             continue  # Swiss is over for one of them: this is a knockout game
@@ -68,7 +70,14 @@ def from_games(games: pd.DataFrame, cfg: Config, as_of: pd.Timestamp) -> list[Se
         out.append(Series(*sorted(pair), winner))
         record[winner][0] += 1
         record[loser][1] += 1
-    return out
+        if all(w == 3 or l == 3 for w, l in record.values()):
+            completed_at = date
+    return out, completed_at
+
+
+def from_games(games: pd.DataFrame, cfg: Config, as_of: pd.Timestamp) -> list[Series]:
+    """Finished Swiss series found in the match data, in the order they were played."""
+    return from_games_with_completion(games, cfg, as_of)[0]
 
 
 def from_file(path) -> list[Series]:
@@ -133,6 +142,12 @@ def swiss_state(series: list[Series], names: list[str]) -> SwissState:
     return state
 
 
+def load_with_completion(games: pd.DataFrame, cfg: Config, as_of: pd.Timestamp,
+                         names: list[str]) -> tuple[SwissState, pd.Timestamp | None]:
+    series, completed_at = from_games_with_completion(games, cfg, as_of)
+    state = swiss_state(merge(series, from_file(cfg.results_path)), names)
+    return state, completed_at
+
+
 def load(games: pd.DataFrame, cfg: Config, as_of: pd.Timestamp, names: list[str]) -> SwissState:
-    series = merge(from_games(games, cfg, as_of), from_file(cfg.results_path))
-    return swiss_state(series, names)
+    return load_with_completion(games, cfg, as_of, names)[0]

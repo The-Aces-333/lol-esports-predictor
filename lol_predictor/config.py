@@ -38,6 +38,14 @@ ROUND1 = [
     ("BLG", "MKOI"),
 ]
 
+# Line-up changes the match data has not seen yet: team -> {role: player name}. The model
+# otherwise uses each team's last line-up. Roles: top, jng, mid, bot, sup.
+# A (name, points) pair instead rates the newcomer relative to the player he replaces: useful
+# for a substitute whose career rating no longer reflects his current level.
+# Example, used at Worlds 2026 when ZUIAN was out with visa problems:
+#     "TES": {"top": ("369", -20)},
+LINEUP_OVERRIDES: dict = {}
+
 # Events where teams from different leagues meet. Ignored when working out a team's home league.
 INTERNATIONAL_EVENTS = {"WLDs", "MSI", "FST", "EWC", "IEM", "WLRQ", "Riot", "DCup", "IWCI", "MSC", "ASCI", "ASI"}
 
@@ -71,9 +79,11 @@ MODEL_STEPS = [
 class Config:
     data_dir: Path = PACKAGE_DIR / "data"
     # Bump the suffix when the cached columns change.
-    cache_path: Path = PACKAGE_DIR / "data" / "games_v5.pkl"
+    cache_path: Path = PACKAGE_DIR / "data" / "games_v6.pkl"
     # Swiss results typed by hand (see results.py); merged with what the match data already has.
     results_path: Path = REPO_DIR / "swiss_results.csv"
+    # Knockout bracket and results typed by hand (see knockouts.py).
+    playoff_path: Path = REPO_DIR / "playoff_results.csv"
     output_dir: Path = REPO_DIR / "output"
 
     # Forecast uses every game played before the first Swiss match.
@@ -90,8 +100,10 @@ class Config:
     # games and a fast recent-form Elo all predicted validation games worse, not better.
     # half_life is still available here for anyone who wants the ratings to forget faster.
     params: EloParams = field(default_factory=lambda: EloParams(
-        k_team=24, k_region=48, revert=0.0, blue_adv=20, mov_weight=0.5, mov_scale=1000,
+        k_team=24, k_region=48, revert=0.25, blue_adv=20, mov_weight=0.5, mov_scale=1000,
         k_ind=4, half_life=0.0, k_playoffs=1.0))
+    # revert: the grid's best was 0.0, but 0.25 scored within 0.001 on validation (noise) and
+    # stops veterans' old peaks (TheShy, Rookie, 369 at JDG) from inflating their current teams.
     players: bool = True
     # Typical drift of a region offset between international events, 2016-2023 (`--tune`).
     region_sigma: float = 63.9
@@ -100,7 +112,7 @@ class Config:
     tune_grid: dict = field(default_factory=lambda: {
         "k_team": [24, 32],
         "k_region": [32, 48],
-        "revert": [0.0],
+        "revert": [0.25, 0.5],
         "blue_adv": [20],
         "mov_weight": [0.5],
         "mov_scale": [1000],

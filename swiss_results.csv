@@ -3,3 +3,36 @@
 # Leave winner empty for a pairing that has been drawn but not played yet.
 # Results already in Oracle's Elixir data are picked up on their own; a row here overrides them.
 team_a,team_b,winner
+GEN,IG,GEN
+HLE,TES,HLE
+BLG,MKOI,MKOI
+KC,AL,KC
+G2,DK,DK
+TL,CFO,CFO
+T1,LOS,T1
+LYON,TSW,LYON
+AL,TES,TES
+CFO,MKOI,MKOI
+G2,LOS,G2
+LYON,KC,LYON
+TSW,IG,IG
+GEN,HLE,GEN
+T1,DK,DK
+TL,BLG,BLG
+HLE,IG,IG
+G2,TES,TES
+MKOI,DK,DK
+GEN,LYON,GEN
+CFO,T1,T1
+BLG,KC,BLG
+LOS,TSW,LOS
+TL,AL,TL
+TES,BLG,TES
+IG,LYON,IG
+T1,MKOI,T1
+KC,CFO,KC
+TL,LOS,LOS
+HLE,G2,HLE
+KC,MKOI,KC
+LYON,LOS,LYON
+BLG,HLE,BLG

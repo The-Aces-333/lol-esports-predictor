@@ -1,0 +1,12 @@
+# round,match,team_a,team_b,winner
+# Oracle results are picked up automatically; enter winner only to override the data.
+# A blank winner is simulated when Oracle has not completed that series yet.
+# For semis/final, team_a and team_b name the prior match slots.
+round,match,team_a,team_b,winner
+QF,QF1,GEN,LYON,GEN
+QF,QF2,TES,IG,IG
+QF,QF3,KC,T1,T1
+QF,QF4,BLG,DK,BLG
+SF,SF1,QF1,QF2,GEN
+SF,SF2,QF3,QF4,BLG
+F,F1,SF1,SF2,

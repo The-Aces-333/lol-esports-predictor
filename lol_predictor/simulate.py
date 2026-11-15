@@ -12,6 +12,7 @@ import pandas as pd
 
 from .model import series_prob
 from .ratings import win_prob
+from .knockouts import Match as KnockoutMatch
 from .results import SwissState, best_of
 
 STAGES = ["advance", "semifinal", "final", "champion"]
@@ -68,8 +69,31 @@ def simulate_swiss(state: SwissState, P: np.ndarray, rng: np.random.Generator):
     return wins, losses, played
 
 
-def simulate_knockout(wins, losses, regions, P, rng):
+def simulate_knockout(wins, losses, regions, P, rng, bracket: list[KnockoutMatch] | None = None,
+                      names: list[str] | None = None):
     """Returns (semifinalists, finalists, champion)."""
+    if bracket:
+        if names is None:
+            raise ValueError("team names are required to simulate a fixed knockout bracket")
+        idx = {name: i for i, name in enumerate(names)}
+        by_id = {match.id: match for match in bracket}
+        winners = {}
+        semifinalists = []
+        finalists = []
+        for match_id in ("QF1", "QF2", "QF3", "QF4", "SF1", "SF2", "F1"):
+            match = by_id[match_id]
+            if match.round == "QF":
+                a, b = idx[match.team_a], idx[match.team_b]
+            else:
+                a, b = winners[match.team_a], winners[match.team_b]
+            winner = idx[match.winner] if match.winner else _play(a, b, 5, P, rng)
+            winners[match_id] = winner
+            if match.round == "QF":
+                semifinalists.append(winner)
+            elif match.round == "SF":
+                finalists.append(winner)
+        return semifinalists, finalists, winners["F1"]
+
     qualified = [t for t in range(len(wins)) if wins[t] == 3]
     by_losses = {k: [t for t in qualified if losses[t] == k] for k in (0, 1, 2)}
     top = list(rng.permutation(by_losses[0]))
@@ -101,7 +125,7 @@ def simulate_knockout(wins, losses, regions, P, rng):
 
 
 def run(regions: list[str], D: np.ndarray, state: SwissState, n_sims: int, seed: int,
-        region_sigma: float = 0.0) -> pd.DataFrame:
+        region_sigma: float = 0.0, bracket: list[KnockoutMatch] | None = None) -> pd.DataFrame:
     """D[i, j]: rating difference of team i over team j (calibrated, neutral side).
     Each run draws one error per region from N(0, region_sigma): nobody knows exactly how strong
     each league is this year, and the same error applies to all of that league's teams."""
@@ -119,7 +143,10 @@ def run(regions: list[str], D: np.ndarray, state: SwissState, n_sims: int, seed:
         wins, losses, _ = simulate_swiss(state, P, rng)
         for t in range(n):
             records[t, record_col[(wins[t], losses[t])]] += 1
-        semis, finalists, champion = simulate_knockout(wins, losses, regions, P, rng)
+        if bracket:
+            semis, finalists, champion = simulate_knockout(wins, losses, regions, P, rng, bracket, names)
+        else:
+            semis, finalists, champion = simulate_knockout(wins, losses, regions, P, rng)
         counts["advance"] += wins == 3
         counts["semifinal"][semis] += 1
         counts["final"][finalists] += 1
