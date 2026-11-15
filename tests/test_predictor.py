@@ -397,3 +397,28 @@ def test_backtest_groups_games_into_series():
     sr = series_of(wg)
     assert sr["best_of"].tolist() == [3, 1, 5]
     assert sr["a_won"].tolist() == [1, 0, 1]  # team_a is "A" (sorted names)
+
+
+# --- tournament files ----------------------------------------------------------------------
+
+def test_tournament_file_loads_teams_draw_and_overrides():
+    from lol_predictor.config import load_tournament
+    t = load_tournament("worlds_2026")
+    assert t.league == "WLDs" and len(t.teams) == 16 and len(t.round1) == 8
+    assert t.lineup_overrides["TES"]["top"] == ("369", -20)  # JSON list becomes (name, points)
+    assert t.dir.name == "worlds_2026"
+
+
+def test_template_is_rejected_until_filled_in():
+    from lol_predictor.config import load_tournament
+    with pytest.raises(ValueError, match="16 teams"):
+        load_tournament("_template")
+
+
+def test_undrawn_quarterfinals_are_left_to_the_simulation(tmp_path):
+    from lol_predictor import knockouts
+    from lol_predictor.config import TOURNAMENTS_DIR
+    path = tmp_path / "playoff_results.csv"
+    path.write_text((TOURNAMENTS_DIR / "_template" / "playoff_results.csv").read_text(encoding="utf-8"),
+                    encoding="utf-8")
+    assert knockouts.load(path, NAMES, set()) == []

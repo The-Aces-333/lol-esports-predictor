@@ -5,16 +5,11 @@ from pathlib import Path
 import pandas as pd
 
 from . import logos
-from .config import PACKAGE_DIR
+from .config import PACKAGE_DIR, TOURNAMENT
 
 TEMPLATE = PACKAGE_DIR / "web_template.html"
 
-FULL_NAMES = {
-    "GEN": "Gen.G", "HLE": "Hanwha Life Esports", "T1": "T1", "DK": "Dplus KIA",
-    "BLG": "Bilibili Gaming", "AL": "Anyone's Legend", "TES": "Top Esports", "IG": "Invictus Gaming",
-    "G2": "G2 Esports", "MKOI": "Movistar KOI", "KC": "Karmine Corp", "TL": "Team Liquid",
-    "LYON": "LYON", "CFO": "CTBC Flying Oyster", "TSW": "Team Secret Whales", "LOS": "LØS",
-}
+FULL_NAMES = {t["short"]: t["name"] for t in TOURNAMENT.teams}
 RECORDS = ["3-0", "3-1", "3-2", "2-3", "1-3", "0-3"]
 
 
@@ -58,4 +53,5 @@ def build_payload(probs: pd.DataFrame, ratings: pd.DataFrame, players: pd.DataFr
 def write_html(path: Path, payload: dict) -> None:
     html = TEMPLATE.read_text(encoding="utf-8")
     data = json.dumps(payload, ensure_ascii=False, default=float).replace("</", "<\\/")
+    html = html.replace("__TOURNAMENT__", TOURNAMENT.name)
     path.write_text(html.replace("/*__DATA__*/null", data), encoding="utf-8")

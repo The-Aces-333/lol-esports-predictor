@@ -1,3 +1,5 @@
+import json
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -6,45 +8,61 @@ from .ratings import EloParams
 PACKAGE_DIR = Path(__file__).resolve().parent
 REPO_DIR = PACKAGE_DIR.parent
 
-# The 16 Swiss Stage teams of Worlds 2026: Oracle's Elixir team id -> (short name, region).
-TEAMS = {
-    "oe:team:50f58982d91a36557ec8aec52ab014f": ("GEN", "LCK"),
-    "oe:team:3a1d18f46bcb3716ebcfcf4ef068934": ("HLE", "LCK"),
-    "oe:team:ce499dea30cfce118f4fe85da0227e8": ("T1", "LCK"),
-    "oe:team:ef69efa6acebe94107f0cf1ba716806": ("DK", "LCK"),
-    "oe:team:d356a144644879dabb5f34cd99c886d": ("BLG", "LPL"),
-    "oe:team:ed28f87f0cfdba0a2a8f183cebae73a": ("AL", "LPL"),
-    "oe:team:fcec508e780bbd1ad493852640f5b36": ("TES", "LPL"),
-    "oe:team:53a258f289c26d94431c0496a54e151": ("IG", "LPL"),
-    "oe:team:7d6673d3a9d00363c6bebc1a630da6e": ("G2", "LEC"),
-    "oe:team:4acc40654379b4da680be1bd3129dfa": ("MKOI", "LEC"),
-    "oe:team:f3aa9bbd924ce3af42ac53f8326bc7c": ("KC", "LEC"),
-    "oe:team:8eb884e168f28402ce685bedebb5250": ("TL", "LCS"),
-    "oe:team:da1143bf9a245b78a8dc86417de85b3": ("LYON", "LCS"),
-    "oe:team:0916b3c324c8577b0c6344f3e067f62": ("CFO", "LCP"),
-    "oe:team:740de582f50775c516c77ed7b923fd5": ("TSW", "LCP"),
-    "oe:team:ea65e6cc48a9be50fc5334369a5fca5": ("LOS", "CBLOL"),
-}
+TOURNAMENTS_DIR = REPO_DIR / "tournaments"
+# Which tournament to forecast: tournaments/<slug>/. `--tournament <slug>` sets it for one run.
+ACTIVE_TOURNAMENT = os.environ.get("LOL_TOURNAMENT", "worlds_2026")
+SUPPORTED_FORMATS = {"swiss16_ko8"}  # 16-team Swiss Stage, then an 8-team Bo5 bracket
 
-# Swiss Round 1 pairings, drawn after the Play-In Stage (short names).
-ROUND1 = [
-    ("GEN", "IG"),
-    ("TL", "CFO"),
-    ("AL", "KC"),
-    ("G2", "DK"),
-    ("HLE", "TES"),
-    ("LOS", "T1"),
-    ("TSW", "LYON"),
-    ("BLG", "MKOI"),
-]
+
+@dataclass(frozen=True)
+class Tournament:
+    slug: str
+    name: str
+    league: str  # Oracle's Elixir league code of the event's games, e.g. WLDs or MSI
+    start: str  # first day of the Swiss Stage
+    teams: list
+    round1: list
+    lineup_overrides: dict
+
+    @property
+    def dir(self) -> Path:
+        return TOURNAMENTS_DIR / self.slug
+
+
+def load_tournament(slug: str) -> Tournament:
+    """Read and check tournaments/<slug>/tournament.json."""
+    path = TOURNAMENTS_DIR / slug / "tournament.json"
+    if not path.exists():
+        raise FileNotFoundError(f"No tournament file {path}; copy tournaments/_template/ to start one")
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if raw["format"] not in SUPPORTED_FORMATS:
+        raise ValueError(f"{path}: format {raw['format']!r} is not supported ({sorted(SUPPORTED_FORMATS)})")
+    shorts = [t["short"] for t in raw["teams"]]
+    if len(shorts) != 16 or len(set(shorts)) != 16:
+        raise ValueError(f"{path}: needs 16 teams with different short names")
+    drawn = sorted(t for pair in raw["round1"] for t in pair)
+    if drawn != sorted(shorts):
+        raise ValueError(f"{path}: round1 must pair every team exactly once")
+    # JSON has no tuples: ["369", -20] means (name, points relative to the replaced player).
+    overrides = {team: {role: tuple(v) if isinstance(v, list) else v for role, v in roles.items()}
+                 for team, roles in raw.get("lineup_overrides", {}).items()}
+    return Tournament(slug, raw["name"], raw["league"], raw["start"], raw["teams"],
+                      [tuple(p) for p in raw["round1"]], overrides)
+
+
+TOURNAMENT = load_tournament(ACTIVE_TOURNAMENT)
+
+# The 16 teams: Oracle's Elixir team id -> (short name, region).
+TEAMS = {t["oracle_id"]: (t["short"], t["region"]) for t in TOURNAMENT.teams}
+
+# Swiss Round 1 pairings (short names).
+ROUND1 = TOURNAMENT.round1
 
 # Line-up changes the match data has not seen yet: team -> {role: player name}. The model
 # otherwise uses each team's last line-up. Roles: top, jng, mid, bot, sup.
 # A (name, points) pair instead rates the newcomer relative to the player he replaces: useful
 # for a substitute whose career rating no longer reflects his current level.
-# Example, used at Worlds 2026 when ZUIAN was out with visa problems:
-#     "TES": {"top": ("369", -20)},
-LINEUP_OVERRIDES: dict = {}
+LINEUP_OVERRIDES = TOURNAMENT.lineup_overrides
 
 # Events where teams from different leagues meet. Ignored when working out a team's home league.
 INTERNATIONAL_EVENTS = {"WLDs", "MSI", "FST", "EWC", "IEM", "WLRQ", "Riot", "DCup", "IWCI", "MSC", "ASCI", "ASI"}
@@ -81,13 +99,13 @@ class Config:
     # Bump the suffix when the cached columns change.
     cache_path: Path = PACKAGE_DIR / "data" / "games_v6.pkl"
     # Swiss results typed by hand (see results.py); merged with what the match data already has.
-    results_path: Path = REPO_DIR / "swiss_results.csv"
+    results_path: Path = TOURNAMENT.dir / "swiss_results.csv"
     # Knockout bracket and results typed by hand (see knockouts.py).
-    playoff_path: Path = REPO_DIR / "playoff_results.csv"
+    playoff_path: Path = TOURNAMENT.dir / "playoff_results.csv"
     output_dir: Path = REPO_DIR / "output"
 
     # Forecast uses every game played before the first Swiss match.
-    tournament_start: str = "2026-10-23"
+    tournament_start: str = TOURNAMENT.start
     # Temporal split on inter-region games: valid_from <= valid < test_from <= test < tournament_start.
     # Validation is long on purpose: shorter windows (2021-23) pick region K values that swing
     # league offsets by 200+ points per event and do worse afterwards.

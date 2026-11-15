@@ -1,0 +1,163 @@
+{
+  "name": "Worlds 2026",
+  "league": "WLDs",
+  "format": "swiss16_ko8",
+  "start": "2026-10-23",
+  "teams": [
+    {
+      "short": "GEN",
+      "name": "Gen.G",
+      "region": "LCK",
+      "oracle_id": "oe:team:50f58982d91a36557ec8aec52ab014f",
+      "logo": "Gen.Glogo square.png"
+    },
+    {
+      "short": "HLE",
+      "name": "Hanwha Life Esports",
+      "region": "LCK",
+      "oracle_id": "oe:team:3a1d18f46bcb3716ebcfcf4ef068934",
+      "logo": "Hanwha Life Esportslogo square.png"
+    },
+    {
+      "short": "T1",
+      "name": "T1",
+      "region": "LCK",
+      "oracle_id": "oe:team:ce499dea30cfce118f4fe85da0227e8",
+      "logo": "T1logo square.png"
+    },
+    {
+      "short": "DK",
+      "name": "Dplus KIA",
+      "region": "LCK",
+      "oracle_id": "oe:team:ef69efa6acebe94107f0cf1ba716806",
+      "logo": "Dplus KIAlogo square.png"
+    },
+    {
+      "short": "BLG",
+      "name": "Bilibili Gaming",
+      "region": "LPL",
+      "oracle_id": "oe:team:d356a144644879dabb5f34cd99c886d",
+      "logo": "Bilibili Gaminglogo square.png"
+    },
+    {
+      "short": "AL",
+      "name": "Anyone's Legend",
+      "region": "LPL",
+      "oracle_id": "oe:team:ed28f87f0cfdba0a2a8f183cebae73a",
+      "logo": "Anyone's Legendlogo square.png"
+    },
+    {
+      "short": "TES",
+      "name": "Top Esports",
+      "region": "LPL",
+      "oracle_id": "oe:team:fcec508e780bbd1ad493852640f5b36",
+      "logo": "Top Esportslogo square.png"
+    },
+    {
+      "short": "IG",
+      "name": "Invictus Gaming",
+      "region": "LPL",
+      "oracle_id": "oe:team:53a258f289c26d94431c0496a54e151",
+      "logo": "Invictus Gaminglogo square.png"
+    },
+    {
+      "short": "G2",
+      "name": "G2 Esports",
+      "region": "LEC",
+      "oracle_id": "oe:team:7d6673d3a9d00363c6bebc1a630da6e",
+      "logo": "G2 Esportslogo square.png"
+    },
+    {
+      "short": "MKOI",
+      "name": "Movistar KOI",
+      "region": "LEC",
+      "oracle_id": "oe:team:4acc40654379b4da680be1bd3129dfa",
+      "logo": "Movistar KOIlogo square.png"
+    },
+    {
+      "short": "KC",
+      "name": "Karmine Corp",
+      "region": "LEC",
+      "oracle_id": "oe:team:f3aa9bbd924ce3af42ac53f8326bc7c",
+      "logo": "Karmine Corplogo square.png"
+    },
+    {
+      "short": "TL",
+      "name": "Team Liquid",
+      "region": "LCS",
+      "oracle_id": "oe:team:8eb884e168f28402ce685bedebb5250",
+      "logo": "Team Liquidlogo square.png"
+    },
+    {
+      "short": "LYON",
+      "name": "LYON",
+      "region": "LCS",
+      "oracle_id": "oe:team:da1143bf9a245b78a8dc86417de85b3",
+      "logo": "LYON (2024 American Team)logo square.png"
+    },
+    {
+      "short": "CFO",
+      "name": "CTBC Flying Oyster",
+      "region": "LCP",
+      "oracle_id": "oe:team:0916b3c324c8577b0c6344f3e067f62",
+      "logo": "CTBC Flying Oysterlogo square.png"
+    },
+    {
+      "short": "TSW",
+      "name": "Team Secret Whales",
+      "region": "LCP",
+      "oracle_id": "oe:team:740de582f50775c516c77ed7b923fd5",
+      "logo": "Team Secret Whaleslogo square.png"
+    },
+    {
+      "short": "LOS",
+      "name": "LØS",
+      "region": "CBLOL",
+      "oracle_id": "oe:team:ea65e6cc48a9be50fc5334369a5fca5",
+      "logo": "LØSlogo square.png"
+    }
+  ],
+  "round1": [
+    [
+      "GEN",
+      "IG"
+    ],
+    [
+      "TL",
+      "CFO"
+    ],
+    [
+      "AL",
+      "KC"
+    ],
+    [
+      "G2",
+      "DK"
+    ],
+    [
+      "HLE",
+      "TES"
+    ],
+    [
+      "LOS",
+      "T1"
+    ],
+    [
+      "TSW",
+      "LYON"
+    ],
+    [
+      "BLG",
+      "MKOI"
+    ]
+  ],
+  "lineup_overrides": {
+    "TES": {
+      "top": [
+        "369",
+        -20
+      ]
+    }
+  },
+  "notes": "369 subbed for ZUIAN (visa problems) from 24 Oct, rated 20 points below him."
+}

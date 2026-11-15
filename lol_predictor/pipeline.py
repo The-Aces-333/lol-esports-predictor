@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 from . import knockouts, logos, report, results, simulate, web
-from .config import MODEL_STEPS, ROUND1, TEAMS, Config
+from .config import MODEL_STEPS, ROUND1, TEAMS, TOURNAMENT, Config
 from .data import load_games
 from .evaluate import scores
 from .model import fit, fit_calibration, game_probs, grid_search, region_drift, series_prob, split_masks
@@ -42,7 +42,9 @@ def tune(games: pd.DataFrame, cfg: Config) -> None:
 
 
 def main(argv=None) -> None:
-    parser = argparse.ArgumentParser(description="Worlds 2026 forecast")
+    parser = argparse.ArgumentParser(description=f"{TOURNAMENT.name} forecast")
+    parser.add_argument("--tournament", default=None,
+                        help="folder under tournaments/ to forecast (read before anything else loads)")
     parser.add_argument("--sims", type=int, default=None)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--refresh", action="store_true", help="rebuild the games cache from the CSVs")

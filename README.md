@@ -32,11 +32,11 @@ Each run starts from the Swiss results known so far and simulates only what is l
 Swiss results come from two sources:
 
 - **Oracle's Elixir data.** Download the newest 2026 CSV and the finished series are picked up on their own. Unfinished Bo3s are left out.
-- **`swiss_results.csv`**, filled in by hand: one `team_a,team_b,winner` row per series, using the short names. Use it when the data has not caught up yet. A row with an empty winner is a pairing that has been drawn but not played; the simulation keeps it instead of drawing at random. Only enter draws for the round being played. A row here overrides the data for the same pair.
+- **`tournaments/<name>/swiss_results.csv`**, filled in by hand: one `team_a,team_b,winner` row per series, using the short names. Use it when the data has not caught up yet. A row with an empty winner is a pairing that has been drawn but not played; the simulation keeps it instead of drawing at random. Only enter draws for the round being played. A row here overrides the data for the same pair.
 
 Every result is checked before it is used: both teams must have the same record, there can be no rematch, and Round 1 must follow the draw. An illegal result stops the run with a message.
 
-The fixed knockout bracket is in `playoff_results.csv`; Oracle's Elixir results are detected
+Once the quarterfinals are drawn, write them in `tournaments/<name>/playoff_results.csv`; until then the simulation draws them. Oracle's Elixir results are detected
 automatically once the Swiss Stage is complete, just like Swiss results. The CSV links each
 semifinal to its two quarterfinals and the final to its two semifinals. Its `winner` column is
 optional and overrides Oracle's data if needed; otherwise, an unfinished series is predicted.
@@ -125,7 +125,7 @@ BLG won. Before the Swiss Stage the model gave them **20%**, third behind Gen.G 
 - **Where the model was closer:** Anyone's Legend. The market gave them about 10% for the title, the model 1.4%; they went 0-3.
 - **As a whole tournament,** 2026 was a below-average year for the model: 58% of games and 65% of series, with more upsets than usual (ideal factor 0.70).
 
-Things changed during the tournament, all in `config.py`: player ratings now shrink 25% a year towards their league mean (`revert`), after TheShy, Rookie and 369 were rated on their old peaks; and `LINEUP_OVERRIDES` handled 369 subbing for ZUIAN.
+Things changed during the tournament: player ratings now shrink 25% a year towards their league mean (`revert` in `config.py`), after TheShy, Rookie and 369 were rated on their old peaks; and a line-up override in `tournaments/worlds_2026/tournament.json` handled 369 subbing for ZUIAN.
 
 ## Run it
 
@@ -150,18 +150,35 @@ Outputs go to `output/`:
 | `ratings.csv` | line-up rating, region offset, total strength and meta fit |
 | `players.csv` | each team's last line-up with player ratings |
 | `round1.csv` | Round 1 win probabilities |
-| `playoff_results.csv` | quarterfinal draw and manually entered knockout results |
 | `metrics.md` / `metrics.json` | evaluation table and chosen parameters |
 | `progression_heatmap.png` / `calibration.png` | charts |
+
+## Next tournament
+
+Everything specific to one event lives in `tournaments/<name>/`. To forecast another one with the same format (16-team Swiss Stage, then an 8-team Bo5 bracket):
+
+1. Copy `tournaments/_template/` to a new folder, for example `tournaments/worlds_2027/`.
+2. Fill in `tournament.json`:
+   - `name` for titles, `league` with the event's Oracle's Elixir league code (`WLDs` for Worlds) and `start` with the first day of the Swiss Stage.
+   - The 16 `teams`: short name, full name, region, Oracle's Elixir team id (`teamid` column of the CSV) and Leaguepedia logo file (`<Team>logo square.png`).
+   - The `round1` pairings once they are drawn.
+   - `lineup_overrides` only if a team plays someone the data has not seen with them yet, e.g. `{"TES": {"top": ["369", -20]}}`, where the number rates the newcomer relative to the player he replaces.
+3. Download the latest Oracle's Elixir CSV into `lol_predictor/data/` and run:
+
+```bash
+.venv/Scripts/python -m lol_predictor --tournament worlds_2027
+```
+
+To make it the default, change `ACTIVE_TOURNAMENT` in `config.py`. Add the year to `YEARS` in `backtest.py` once the event is over. Events with another format (MSI's double elimination, First Stand's groups) need their own simulation and are not supported yet: the tournament file says `"format": "swiss16_ko8"` and any other value stops the run.
 
 ## Project structure
 
 ```
 lol_predictor/
-  config.py     Swiss teams and Round 1 draw, region aliases, split dates, model settings
+  config.py     loads the tournament; region aliases, split dates, model settings
   data.py       Oracle's Elixir CSVs to one row per game (line-ups, gold at 15), home regions
   results.py    Swiss series played so far (data + swiss_results.csv), checks, standings
-  knockouts.py  fixed knockout bracket and playoff_results.csv validation
+  knockouts.py  knockout bracket from playoff_results.csv, with checks
   ratings.py    team or player Elo with region offsets and margin of victory
   meta.py       meta fit of each line-up's champion pools, game by game
   backtest.py   past Worlds scored with the model frozen the day before each one
@@ -173,8 +190,9 @@ lol_predictor/
   logos.py      downloads team logos from Leaguepedia into assets/logos/
   pipeline.py   end-to-end run
 tests/          leakage, region offsets, player Elo, margin of victory, series maths, Swiss
-swiss_results.csv  hand-entered Swiss results and draws
-playoff_results.csv  hand-entered quarterfinals and knockout results
+tournaments/
+  worlds_2026/  tournament.json (teams, draw, line-up changes), swiss_results.csv, playoff_results.csv
+  _template/    empty copy to start the next tournament
 ```
 
 ## Limitations

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from .config import ROUND1, TEAMS, Config
+from .config import ROUND1, TEAMS, TOURNAMENT, Config
 
 
 @dataclass(frozen=True)
@@ -49,7 +49,7 @@ def from_games_with_completion(games: pd.DataFrame, cfg: Config, as_of: pd.Times
                                ) -> tuple[list[Series], pd.Timestamp | None]:
     """Finished Swiss series and when the Swiss Stage finished, from match data."""
     short = {tid: name for tid, (name, _) in TEAMS.items()}
-    swiss = games[(games["league"] == "WLDs") & (games["date"] >= cfg.tournament_start) & (games["date"] < as_of)
+    swiss = games[(games["league"] == TOURNAMENT.league) & (games["date"] >= cfg.tournament_start) & (games["date"] < as_of)
                   & games["blue"].isin(short) & games["red"].isin(short)]
     record = {name: [0, 0] for name in short.values()}
     open_series: dict[frozenset, dict[str, int]] = {}  # game wins so far in unfinished series

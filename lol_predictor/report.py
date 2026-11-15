@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from .config import TOURNAMENT
 from .data import POSITIONS, latest_player_names
 
 STAGE_LABELS ={"advance": "Leave Swiss", "semifinal": "Semifinal", "final": "Final", "champion": "Champion"}
@@ -25,7 +26,7 @@ def heatmap(probs: pd.DataFrame, path: Path, subtitle: str) -> None:
             v = data.values[i, j]
             ax.text(j, i, f"{v:.0f}%" if v >= 0.5 else "<1%", ha="center", va="center",
                     color="white" if v > 55 else "black", fontsize=9)
-    ax.set_title(f"Worlds 2026: probability of reaching each stage\n{subtitle}", pad=28)
+    ax.set_title(f"{TOURNAMENT.name}: probability of reaching each stage\n{subtitle}", pad=28)
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)

@@ -1,0 +1,23 @@
+{
+  "name": "MSI 2027",
+  "league": "MSI",
+  "format": "swiss16_ko8",
+  "start": "YYYY-MM-DD",
+  "teams": [
+    {
+      "short": "GEN",
+      "name": "Gen.G",
+      "region": "LCK",
+      "oracle_id": "oe:team:...",
+      "logo": "Gen.Glogo square.png"
+    }
+  ],
+  "round1": [
+    [
+      "GEN",
+      "XXX"
+    ]
+  ],
+  "lineup_overrides": {},
+  "notes": "Copy this folder to tournaments/<name>/ and fill it in. See README: Next tournament."
+}

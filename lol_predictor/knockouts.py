@@ -1,18 +1,20 @@
-"""The fixed Worlds knockout bracket and its results from Oracle's Elixir or a CSV override."""
+"""The 8-team knockout bracket: quarterfinal pairings from playoff_results.csv once drawn,
+results from Oracle's Elixir or the same CSV."""
 from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
 
-from .config import TEAMS
+from .config import TEAMS, TOURNAMENT
 from .model import series_prob
 
 
+# Match -> (round, slot a, slot b). Quarterfinal slots are the teams written in the CSV.
 MATCHES = {
-    "QF1": ("QF", "GEN", "LYON"),
-    "QF2": ("QF", "TES", "IG"),
-    "QF3": ("QF", "KC", "T1"),
-    "QF4": ("QF", "BLG", "DK"),
+    "QF1": ("QF", None, None),
+    "QF2": ("QF", None, None),
+    "QF3": ("QF", None, None),
+    "QF4": ("QF", None, None),
     "SF1": ("SF", "QF1", "QF2"),
     "SF2": ("SF", "QF3", "QF4"),
     "F1": ("F", "SF1", "SF2"),
@@ -36,7 +38,7 @@ def from_games(games: pd.DataFrame, matches: list[Match],
     short = {team_id: name for team_id, (name, _) in TEAMS.items()}
     qf_teams = {team for match in matches if match.round == "QF"
                 for team in (match.team_a, match.team_b)}
-    data = games[(games["league"] == "WLDs") & (games["date"] > swiss_completed_at)
+    data = games[(games["league"] == TOURNAMENT.league) & (games["date"] > swiss_completed_at)
                  & games["blue"].isin(short) & games["red"].isin(short)].sort_values(["date", "gameid"])
     qf_ids = {frozenset((match.team_a, match.team_b)): match.id
               for match in matches if match.round == "QF"}
@@ -91,9 +93,14 @@ def load(path: Path, names: list[str], qualified: set[str], games: pd.DataFrame 
         raise ValueError(f"{path.name}: matches must be QF1-QF4, SF1-SF2 and F1 "
                          f"(missing: {sorted(missing)}, unknown: {sorted(extra)})")
 
+    if not any(rows[f"QF{i}"][1] or rows[f"QF{i}"][2] for i in range(1, 5)):
+        return []  # quarterfinals not drawn yet: the simulation draws them
+
     matches = {}
     for match_id, (expected_round, expected_a, expected_b) in MATCHES.items():
         round_name, team_a, team_b, winner = rows[match_id]
+        if expected_a is None:
+            expected_a, expected_b = team_a, team_b
         if round_name != expected_round or (team_a, team_b) != (expected_a, expected_b):
             raise ValueError(f"{path.name}: {match_id} must be "
                              f"{expected_round},{match_id},{expected_a},{expected_b},winner")

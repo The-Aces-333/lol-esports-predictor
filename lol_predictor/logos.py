@@ -13,32 +13,15 @@ from pathlib import Path
 
 from PIL import Image
 
-from .config import REPO_DIR
+from .config import REPO_DIR, TOURNAMENT
 
 LOGO_DIR = REPO_DIR / "assets" / "logos"
 LOGO_PX = 160
 API = "https://lol.fandom.com/api.php"
 USER_AGENT = "lol-worlds-predictor/1.0 (personal forecast project)"
 
-# Short name -> Leaguepedia file name.
-LOGO_FILES = {
-    "GEN": "Gen.Glogo square.png",
-    "HLE": "Hanwha Life Esportslogo square.png",
-    "T1": "T1logo square.png",
-    "DK": "Dplus KIAlogo square.png",
-    "BLG": "Bilibili Gaminglogo square.png",
-    "AL": "Anyone's Legendlogo square.png",
-    "TES": "Top Esportslogo square.png",
-    "IG": "Invictus Gaminglogo square.png",
-    "G2": "G2 Esportslogo square.png",
-    "MKOI": "Movistar KOIlogo square.png",
-    "KC": "Karmine Corplogo square.png",
-    "TL": "Team Liquidlogo square.png",
-    "LYON": "LYON (2024 American Team)logo square.png",
-    "CFO": "CTBC Flying Oysterlogo square.png",
-    "TSW": "Team Secret Whaleslogo square.png",
-    "LOS": "LØSlogo square.png",
-}
+# Short name -> Leaguepedia file name, from the tournament file.
+LOGO_FILES = {t["short"]: t["logo"] for t in TOURNAMENT.teams}
 
 
 def _get(url: str) -> bytes:
